@@ -289,7 +289,9 @@ class SEC:
             j = self._get("https://www.sec.gov/files/company_tickers.json").json()
             self.cik = {v["ticker"].upper().replace(".", "-"): int(v["cik_str"]) for v in j.values()}
         except Exception as e:
-            log(f"SEC ticker map unavailable ({e.__class__.__name__}); using Yahoo 3y CAGR fallback")
+            code = getattr(getattr(e, "response", None), "status_code", "")
+            log(f"SEC ticker map unavailable ({e.__class__.__name__} {code}, UA '{SEC_UA}'); "
+                "using Yahoo 3y CAGR fallback")
 
     def _get(self, url):
         wait = 0.12 - (time.time() - self.last)  # stay under 10 requests/second
