@@ -32,8 +32,9 @@ Wikipedia (index constituents).
 
 ## Optional setting
 
-The SEC asks automated users to identify themselves. To use your own contact, add a repository
-variable `SEC_USER_AGENT` (Settings → Secrets and variables → Actions → Variables), e.g. `Your Name you@example.com`.
+The SEC asks automated users to identify themselves. Add a repository **secret** `SEC_USER_AGENT`
+(Settings → Secrets and variables → Actions → New repository secret), e.g. `Your Name you@example.com`.
+A secret is masked in the public run logs; a variable would not be.
 
 ## Run locally
 

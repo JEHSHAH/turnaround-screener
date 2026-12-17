@@ -34,7 +34,7 @@ jobs:
       - name: Run screen and build page
         run: python build_site.py
         env:
-          SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}   # repo secret, masked in public logs
 
       - name: Save results history
         run: |

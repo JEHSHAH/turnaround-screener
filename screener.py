@@ -290,7 +290,7 @@ class SEC:
             self.cik = {v["ticker"].upper().replace(".", "-"): int(v["cik_str"]) for v in j.values()}
         except Exception as e:
             code = getattr(getattr(e, "response", None), "status_code", "")
-            log(f"SEC ticker map unavailable ({e.__class__.__name__} {code}, UA '{SEC_UA}'); "
+            log(f"SEC ticker map unavailable ({e.__class__.__name__} {code}); "
                 "using Yahoo 3y CAGR fallback")
 
     def _get(self, url):
