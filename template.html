@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnaround screener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#0b0c0d,#eef1f3);--panel:light-dark(#d5dbe0,#22272c);--line:light-dark(#c3cbd2,#323a41);--mute:light-dark(#4d565e,#9aa5ae);--red:#e8251a;--green:light-dark(#0f7a3d,#3ccf7a);--row:light-dark(#f3f5f7,#1c2024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#0b0c0d;color:#fff;padding:22px 0 20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0}
+header p{margin:6px 0 0;color:#b8c1c8;font-size:15px}
+.refresh{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}
+.refresh:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.when{font-size:13px;color:#b8c1c8;margin-top:8px}
+</style>
+<header><div class="wrap">
+  <div><h1>Turnaround screener</h1><p>S&amp;P 1500 stocks in a weekly downtrend with sound fundamentals</p></div>
+  <div><a class="refresh" id="refresh" href="#">Refresh on GitHub ↻</a><div class="when" id="when"></div></div>
+</div></header>
+
+<style>
+.board{background:var(--panel);padding:20px 0}
+.board .wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px 32px;align-items:center}
+.read .big{font-size:clamp(64px,12vw,112px);line-height:.95}
+.read .sub{font-size:17px;font-weight:500}
+.read .mute{color:var(--mute);font-size:14px;margin-top:4px}
+.strips{display:grid;gap:8px}
+.strip{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3.2em;gap:12px;align-items:center;font-size:14px}
+.strip b{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.strip.last .bar i{background:var(--red)}
+.regime{grid-column:1/-1;border-left:4px solid var(--red);background:var(--bg);padding:10px 14px;border-radius:4px;font-size:15px}
+.regime.up{border-color:var(--green)}
+@media(max-width:720px){.board .wrap{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:minmax(0,1fr) 3em}.strip .bar{grid-column:1/-1;order:3}}
+</style>
+<section class="board"><div class="wrap">
+  <div class="read"><div class="big" id="npass"></div><div class="sub">stocks pass every filter</div><div class="mute" id="nnear"></div></div>
+  <div class="strips" id="funnel"></div>
+  <div class="regime" id="regime" hidden></div>
+</div></section>
+
+<style>
+main{padding:8px 0 40px}
+h2{font-size:26px;line-height:1.1;margin:32px 0 6px}
+.lead{color:var(--mute);margin:0 0 12px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bg);font-weight:600;font-size:13px;cursor:pointer;user-select:none}
+th button{all:unset;cursor:pointer;min-height:28px}
+th button:focus-visible{outline:2px solid var(--red)}
+th.on{color:var(--red)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg);z-index:1}
+tbody tr:nth-child(odd) td{background:var(--row)}
+td:first-child a{font-weight:700;text-decoration:none}
+td:first-child small{display:block;color:var(--mute);font-size:12px;max-width:15em;overflow:hidden;text-overflow:ellipsis}
+td.l,th.l{text-align:left}
+.neg{color:var(--red)}.pos{color:var(--green)}
+.new{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--red);color:#fff;vertical-align:1px}
+.miss{color:var(--red);font-weight:500}
+.empty{padding:18px;color:var(--mute);border:1px dashed var(--line);border-radius:6px}
+.tablewrap{border:1px solid var(--line);border-radius:6px;max-height:70vh;overflow:auto}
+.dl{display:inline-block;margin-top:10px;font-size:14px}
+</style>
+<main class="wrap">
+  <h2 id="h-pass">Pass every filter</h2>
+  <p class="lead">Sorted by distance below the 200-week EMA. Tap a column to sort; tap a ticker for its Yahoo Finance page. A * on the 5y CAGR means SEC data was missing and Yahoo's ~3-year CAGR was used.</p>
+  <div id="t-pass"></div>
+  <a class="dl" href="results.csv">Download all results (CSV)</a>
+
+  <h2>Near misses</h2>
+  <p class="lead">In the technical setup but fail exactly one fundamental test.</p>
+  <div id="t-near"></div>
+
+<style>
+.notes{margin-top:36px;max-width:820px}
+.notes details{border-top:1px solid var(--line);padding:12px 0}
+.notes summary{cursor:pointer;font-weight:600;min-height:28px}
+.notes li{margin:4px 0}
+.warn{color:var(--red);font-weight:500}
+</style>
+  <section class="notes">
+    <details open><summary>How a refresh works</summary>
+      <ol>
+        <li><b>Technicals</b> (weekly, dividend-adjusted closes): price below the 200-week EMA and 20-week EMA below the 50-week EMA. Needs ≥200 weeks of history.</li>
+        <li><b>Market cap</b> &gt; $1bn.</li>
+        <li><b>EBITDA margin</b> &gt; 15% (trailing 12 months).</li>
+        <li><b>ROIC</b> &gt; 5%: TTM operating income × (1 − 21%) ÷ (total debt + book equity − cash). Negative invested capital counts as a pass and shows blank.</li>
+        <li><b>Free cash flow</b> &gt; 0: TTM operating cash flow − capex.</li>
+        <li><b>Debt/EBITDA</b> 0–5x (total debt incl. leases where reported). Negative EBITDA fails.</li>
+        <li><b>Revenue growth</b>: latest-quarter YoY &gt; 7% and above the 5-year revenue CAGR from 10-K filings (SEC). If SEC data is missing, Yahoo's ~3-year CAGR is used and the basis is shown.</li>
+      </ol>
+      <p>Runs automatically every weekday after the US close, or on demand with the Refresh button (GitHub → <i>Run workflow</i>; the page updates about 5–8 minutes later).</p>
+    </details>
+    <details><summary>Reading the signal column</summary>
+      <p><b>Near 20/50 cross</b>: 20W EMA rising and within 2% of the 50W. <b>20W EMA turning up</b>: rising but further away. <b>Downtrend</b>: still falling. These are context, not entry triggers — the Dec 2026 backtest found no moving-average trigger beat the baseline. <b>New</b> marks stocks that weren't on the pass list last run.</p>
+    </details>
+    <details><summary>Data caveats</summary>
+      <p>Prices and TTM fundamentals from Yahoo Finance (unofficial, free); revenue history from SEC EDGAR company facts. Revenue growth includes acquisitions. Banks and insurers mostly drop out because Yahoo reports no EBITDA for them. Check numbers against filings before acting on them.</p>
+      <p id="runnotes"></p>
+    </details>
+  </section>
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const repo = D.repo || 'JEHSHAH/turnaround-screener';
+  $('refresh').href = 'https://github.com/' + repo + '/actions/workflows/screen.yml';
+
+  const run = new Date(D.run_at);
+  const fmt = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/London', weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  $('when').textContent = 'Last run ' + fmt.format(run) + ' London · took ' + Math.floor(D.seconds/60) + 'm ' + (D.seconds%60) + 's';
+
+  const c = D.counts;
+  $('npass').textContent = c.pass;
+  $('nnear').textContent = c.near + ' near misses · ' + c.setup + ' stocks in the technical setup';
+  const steps = [['S&P 1500 constituents', c.universe], ['≥200 weeks of history', c.with_history],
+                 ['Below 200W EMA, 20W < 50W', c.setup], ['…and market cap > $1bn', c.over_1bn], ['Pass all fundamentals', c.pass]];
+  const top = Math.max(c.universe, 1);
+  $('funnel').innerHTML = steps.map(([n, v], i) =>
+    `<div class="strip${i === steps.length - 1 ? ' last' : ''}"><span>${esc(n)}</span><div class="bar"><i style="width:${Math.max(v / top * 100, 1.2).toFixed(1)}%"></i></div><b>${esc(v)}</b></div>`).join('');
+
+  const r = D.regime || {};
+  if (r.spy) {
+    const el = $('regime'); el.hidden = false; el.classList.toggle('up', !!r.above);
+    let t = `SPY $${r.spy.toFixed(2)} is ${r.above ? 'above' : 'below'} its 40-week average ($${r.sma40.toFixed(2)})`;
+    if (r.above && r.weeks_above != null) t += ` for ${r.weeks_above} week${r.weeks_above === 1 ? '' : 's'}`;
+    t += '.';
+    if (r.above && r.weeks_above != null && r.weeks_above <= 4) t += ' Fresh reclaim — your backtest found setups did best within ~4 weeks of this.';
+    el.textContent = t;
+  }
+  const notes = [];
+  if (D.sec_fail) notes.push(`SEC filings couldn't be read for ${D.sec_fail} names this run; their growth test used Yahoo's ~3-year CAGR.`);
+  if (D.warnings && D.warnings.length) notes.push(...D.warnings);
+  $('runnotes').innerHTML = notes.map(n => `<span class="warn">${esc(n)}</span>`).join('<br>');
+
+  const pct = v => v == null ? '–' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  const num = (v, d = 1, suf = '') => v == null ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}) + suf;
+  const sign = v => v == null ? '' : v < 0 ? 'neg' : 'pos';
+  const COLS = [
+    {k:'ticker', h:'Stock', cell: x => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.ticker)}" target="_blank" rel="noopener">${esc(x.ticker)}</a>${x.new ? '<span class="new">New</span>' : ''}<small>${esc(x.company)}</small><small>${esc(x.sector)}</small>`},
+    {k:'fails', h:'Misses on', near:true, cell: x => `<span class="miss">${esc(x.fails)}</span>`, l:true},
+    {k:'price', h:'Price $', cell: x => num(x.price, 2)},
+    {k:'vs_200w', h:'vs 200W EMA', cell: x => `<span class="${sign(x.vs_200w)}">${pct(x.vs_200w)}</span>`},
+    {k:'gap_20_50', h:'20W vs 50W', cell: x => pct(x.gap_20_50)},
+    {k:'signal', h:'Signal', cell: x => esc(x.signal), l:true},
+    {k:'rev_yoy', h:'Rev YoY', cell: x => pct(x.rev_yoy)},
+    {k:'cagr5', h:'5y rev CAGR', cell: x => `<span title="${esc(x.cagr_basis)}">${pct(x.cagr5)}${x.cagr_basis && !/10-K/.test(x.cagr_basis) ? '*' : ''}</span>`},
+    {k:'ebitda_margin', h:'EBITDA mgn', cell: x => pct(x.ebitda_margin)},
+    {k:'roic', h:'ROIC', cell: x => pct(x.roic)},
+    {k:'fcf_yield', h:'FCF yield', cell: x => pct(x.fcf_yield)},
+    {k:'fcf_m', h:'FCF $m', cell: x => num(x.fcf_m, 0)},
+    {k:'debt_ebitda', h:'Debt/ EBITDA', cell: x => num(x.debt_ebitda, 1, 'x')},
+    {k:'net_debt_ebitda', h:'Net debt/ EBITDA', cell: x => num(x.net_debt_ebitda, 1, 'x')},
+    {k:'fwd_pe', h:'Fwd P/E', cell: x => num(x.fwd_pe)},
+    {k:'ev_ebitda', h:'EV/ EBITDA', cell: x => num(x.ev_ebitda)},
+    {k:'target_upside', h:'Analyst upside', cell: x => `<span class="${sign(x.target_upside)}">${pct(x.target_upside)}</span>`},
+    {k:'n_analysts', h:'# analysts', cell: x => num(x.n_analysts, 0)},
+    {k:'above_52w_low', h:'Above 52w low', cell: x => pct(x.above_52w_low)},
+    {k:'weeks_in_setup', h:'Wks in setup', cell: x => num(x.weeks_in_setup, 0)},
+    {k:'mcap_bn', h:'Mkt cap $bn', cell: x => num(x.mcap_bn)},
+  ];
+
+  function table(id, rows, near) {
+    const cols = COLS.filter(c => !c.near || near);
+    const box = $(id);
+    if (!rows.length) { box.innerHTML = '<div class="empty">None this run.</div>'; return; }
+    let sortK = 'vs_200w', dir = 1;
+    const draw = () => {
+      const s = [...rows].sort((a, b) => {
+        const x = a[sortK], y = b[sortK];
+        if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+        return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir;
+      });
+      box.innerHTML = `<div class="tablewrap scroll"><table><thead><tr>${cols.map(c =>
+        `<th class="${c.k === sortK ? 'on' : ''}${c.l ? ' l' : ''}"><button data-k="${c.k}">${esc(c.h)}${c.k === sortK ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead><tbody>${
+        s.map(x => `<tr>${cols.map(c => `<td class="${c.l ? 'l' : ''}">${c.cell(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      box.querySelectorAll('th button').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.k; dir = k === sortK ? -dir : (k === 'ticker' || k === 'signal' || k === 'fails' ? 1 : -1); sortK = k; draw();
+      }));
+    };
+    draw();
+  }
+  table('t-pass', D.passes || [], false);
+  table('t-near', D.near || [], true);
+}
+</script>
+</body>
+</html>
